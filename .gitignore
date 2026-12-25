@@ -1,0 +1,15 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+build/
+dist/
+*.so
+*.o
+.env
+.Rhistory
+.RData
+*.Rcheck/
+# raw data stays out of version control
+data/raw/

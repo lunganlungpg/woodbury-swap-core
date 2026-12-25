@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77", "pybind11>=2.13"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "woodbury-swap-core"
+version = "0.1.0"
+description = "A fast swap engine for large experimental designs"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Lunganlung P. G." }]
+license = "MIT"
+keywords = ["optimal design", "Woodbury identity", "incomplete block design", "C++", "Rcpp", "pybind11"]
+dependencies = ["numpy>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff==0.17.8", "matplotlib>=3.9"]
+
+[project.urls]
+Homepage = "https://lunganlungpg.github.io/woodbury-swap-core/"
+Source = "https://github.com/lunganlungpg/woodbury-swap-core"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["results", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "NPY"]
+ignore = ["B905", "E501", "E741"]

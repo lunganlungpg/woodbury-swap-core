@@ -1,0 +1,5 @@
+# Versions behind the stored results (Python 3.13)
+numpy==2.5.3
+matplotlib==3.11.2
+pytest==9.1.1
+ruff==0.17.8
