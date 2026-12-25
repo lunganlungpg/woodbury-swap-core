@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>woodbury-swap-core: A fast swap engine for large experimental designs</title>
+<meta name="description" content="C++ engine with Python and R bindings: one swap of an A-optimal design judged in constant time.">
+<style>
+:root{--bg:#fff;--panel:#f7f7f5;--ink:#191919;--muted:#5f5f5f;--line:#dcdcd8;--grid:#e7e7e7;--s1:#257de0;--s2:#e0601f;--s3:#009e7f;--grey:#9a9a9a;--cell:#ecebe6}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#222;--ink:#efefef;--muted:#a8a8a8;--line:#3b3b3b;--grid:#303030;--s1:#4b9cf2;--s2:#e06a2c;--s3:#10a585;--grey:#7d7d7d;--cell:#333}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:960px;margin:0 auto;padding:32px 16px 64px}h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}h2{font-size:1.35rem;margin:2.2em 0 .3em;padding-top:.6em;border-top:1px solid var(--line)}
+p{max-width:46em;margin:.5em 0 1em}a{color:var(--s1)}nav{font:14px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 18px;margin:1em 0}
+.demo{font:14px/1.45 system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.c{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-bottom:10px}
+label{display:flex;flex-direction:column;gap:2px;color:var(--muted);flex:1 1 150px;max-width:230px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}input[type=range]{width:100%;min-height:28px;accent-color:var(--s1)}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 12px;min-height:42px}button{cursor:pointer}button:hover{border-color:var(--s1)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:12px system-ui,sans-serif;fill:var(--muted)}svg text.i{fill:var(--ink)}svg text.m{text-anchor:middle;dominant-baseline:central}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0}.stats b{display:block;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}.stats span{color:var(--muted);font-size:13px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin:4px 0}.key i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle}.key i.b{height:12px;width:12px;border-radius:2px}
+.note{color:var(--muted);font-size:13px;margin:.6em 0 0;max-width:none}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 24px}.two h3{font-size:14px;margin:0 0 6px;font-weight:600}
+.wrap{position:relative}.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:12px;color:var(--ink);white-space:nowrap;display:none}
+table{border-collapse:collapse;font:14px system-ui,sans-serif}td,th{border-bottom:1px solid var(--line);padding:5px 14px 5px 0;text-align:right;font-variant-numeric:tabular-nums}th{color:var(--muted);font-weight:500}td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body><main>
+<h1>A fast swap engine for large experimental designs</h1>
+<p>With 100 treatments and blocks of 10, which plots should trade places? A search has to judge millions of swaps. This page runs the engine in your browser and shows why each swap can be judged with a handful of look-ups, however large the trial is.</p>
+<nav><a href="#run">Run a search</a><a href="#cost">Cost of a swap</a><a href="https://github.com/lunganlungpg/woodbury-swap-core/blob/main/docs/methods.md">Maths</a><a href="https://github.com/lunganlungpg/woodbury-swap-core">Code</a></nav>
+<section id="run"><h2>1. Search for a design</h2>
+<p>Every replicate contains each treatment once and is cut into blocks. The efficiency compares the design with an upper bound that no design can pass.</p>
+<div class="demo"><div class="c">
+<label>Blocks per replicate <output id="s-o"></output><input id="s" type="range" min="2" max="12" step="1" value="8"></label>
+<label>Plots per block <output id="k-o"></output><input id="k" type="range" min="2" max="12" step="1" value="6"></label>
+<label>Replicates <output id="r-o"></output><input id="r" type="range" min="2" max="6" step="1" value="3"></label>
+<button id="go">Search</button><button id="new">New random start</button></div>
+<div class="two"><div id="eff"></div><div><h3 id="mt">How often do two treatments share a block?</h3><canvas id="cv" width="300" height="300" style="width:100%;max-width:300px;image-rendering:pixelated" role="img" aria-label="Map of how often pairs of treatments meet"></canvas><div id="mk"></div></div></div>
+<div class="stats" id="st"></div>
+<p class="note">A good design has few pairs that meet twice. The dashed line is the bound.</p></div></section>
+
+<section id="cost"><h2>2. What one swap costs</h2>
+<p>Measured on one computer with the C++ engine. Inverting the matrix again grows with the cube of the number of treatments, the classical update with its square. Look-ups hardly grow.</p>
+<div class="demo"><div id="key2"></div><div id="cst"></div><div class="stats" id="cs"></div></div></section>
+</main>
+<script>
+/* small helpers: matrices, random numbers, charts */
+const $=id=>document.getElementById(id),val=id=>+$(id).value,out=(id,t)=>{$(id+'-o').textContent=t};
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−'):'–';
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=u=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u());
+const shuffle=(a,u)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(u()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=n=>Array.from({length:n},(_,i)=>i),zeros=(n,m)=>range(n).map(()=>new Array(m).fill(0));
+const T=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+const mul=(A,B)=>{const m=B[0].length;return A.map(r=>{const o=new Array(m).fill(0);r.forEach((a,k)=>{if(a)for(let j=0;j<m;j++)o[j]+=a*B[k][j]});return o})};
+function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...range(n).map(j=>+(i===j))]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=c;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c&&M[r][c]){const f=M[r][c];for(let j=c;j<2*n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r.slice(n))}
+const trace=A=>A.reduce((s,r,i)=>s+r[i],0);
+function ticks(a,b,n=5){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r*.999)*p,o=[];for(let t=Math.ceil(a/s-1e-9)*s;t<=b+s*1e-9;t+=s)o.push(+t.toPrecision(12));return o}
+const short=t=>Math.abs(t)>=1e5?t.toLocaleString('en-US',{notation:'compact'}):(''+(+t.toPrecision(6))).replace('-','−');
+/* line and point chart: {x:[a,b], y:[a,b], xl, yl, h, series:[{name,color,pts,dash,dots,area}], marks:[{x|y,label}], fx, fy} */
+function chart(id,o){const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),H=o.h||270,L=58,R=16,TT=26,B=42,X=v=>L+(v-o.x[0])/(o.x[1]-o.x[0])*(W-L-R),Y=v=>H-B-(v-o.y[0])/(o.y[1]-o.y[0])*(H-B-TT),cl=v=>Math.max(o.y[0],Math.min(o.y[1],v));
+const fx=o.fx||short,fy=o.fy||short;let s='';
+for(const t of(o.yt||ticks(...o.y)))s+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${fy(t)}</text>`;
+for(const t of(o.xt||ticks(...o.x,W<500?4:7)))s+=`<text x="${X(t)}" y="${H-B+18}" text-anchor="middle">${fx(t)}</text>`;
+s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--grey)"/><text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">${o.xl||''}</text><text x="${L-46}" y="14">${o.yl||''}</text>`;
+for(const m of o.marks||[]){if('x' in m&&m.x>=o.x[0]&&m.x<=o.x[1]){const e=X(m.x)>W*.7;s+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${TT}" y2="${H-B}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${X(m.x)+(e?-5:5)}" y="${TT+10}" text-anchor="${e?'end':'start'}">${m.label||''}</text>`}
+if('y' in m&&m.y>=o.y[0]&&m.y<=o.y[1])s+=`<line x1="${L}" x2="${W-R}" y1="${Y(m.y)}" y2="${Y(m.y)}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${W-R}" y="${Y(m.y)-5}" text-anchor="end">${m.label||''}</text>`}
+for(const q of o.series){const p=q.pts.filter(a=>Number.isFinite(a[1]));if(q.dots)for(const a of p)s+=`<circle cx="${X(a[0]).toFixed(1)}" cy="${Y(cl(a[1])).toFixed(1)}" r="${q.r||4}" fill="${q.color}" stroke="var(--panel)" stroke-width="1.5"${a[2]?`><title>${a[2]}</title></circle>`:'/>'}`;
+if(!q.dots||q.line)s+=`<path d="${p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(cl(a[1])).toFixed(1)).join('')}" fill="none" stroke="${q.color}" stroke-width="2"${q.dash?' stroke-dasharray="6 4"':''}/>`}
+el.className='wrap';el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||o.yl||''}">${s}<line class="h" y1="${TT}" y2="${H-B}" stroke="var(--grey)" visibility="hidden"/></svg><div class="tip"></div>`;
+const L0=o.series.filter(q=>!q.dots||q.line);if(!L0.length)return;const v=el.firstChild,h=v.querySelector('.h'),tip=el.lastChild;
+v.onpointermove=e=>{const b=v.getBoundingClientRect(),x=o.x[0]+((e.clientX-b.left)*W/b.width-L)/(W-L-R)*(o.x[1]-o.x[0]);if(x<o.x[0]||x>o.x[1]){v.onpointerleave();return}const nr=q=>q.pts.reduce((a,c)=>Math.abs(c[0]-x)<Math.abs(a[0]-x)?c:a),a=nr(L0[0]);h.setAttribute('x1',X(a[0]));h.setAttribute('x2',X(a[0]));h.setAttribute('visibility','visible');tip.innerHTML=(o.xn||'')+' '+fx(a[0])+L0.map(q=>`<br>${q.name}: ${(o.ft||fy)(nr(q)[1])}`).join('');tip.style.display='block';const px=X(a[0])*b.width/W;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,px+10))+'px';tip.style.top='26px'};
+v.onpointerleave=()=>{h.setAttribute('visibility','hidden');tip.style.display='none'}}
+const key=(id,k)=>{$(id).className='key';$(id).innerHTML=k.map(([c,t,b])=>`<span><i${b?' class="b"':''} style="background:${c}"></i>${t}</span>`).join('')};
+const stats=(id,s)=>{$(id).className='stats';$(id).innerHTML=s.map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('')};
+/* field map: cell(r,c) gives null or {t:text, a:strength 0..1, color, b:border, title} */
+function field(id,R,C,cell,click,max=460){const w=44,el=$(id);let s='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){const q=cell(r,c);const at=`x="${c*w+1.5}" y="${r*w+1.5}" width="${w-3}" height="${w-3}" rx="3"`;
+if(!q){s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="transparent" stroke="var(--line)" stroke-dasharray="3 3"/></g>`;continue}
+s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="var(--cell)"/>${q.a?`<rect ${at} fill="${q.color||'var(--s1)'}" opacity="${Math.min(1,q.a).toFixed(3)}"/>`:''}${q.b?`<rect ${at} fill="none" stroke="${q.b}" stroke-width="3"/>`:''}<text class="m i" x="${c*w+w/2}" y="${r*w+w/2}" style="font-size:${(''+(q.t??'')).length>2?12:15}px${q.ink?';fill:'+q.ink:''}">${q.t??''}</text>${q.title?`<title>${q.title}</title>`:''}</g>`}
+el.innerHTML=`<svg viewBox="0 0 ${C*w} ${R*w}" style="max-width:${Math.min(max,C*w)}px${click?';cursor:pointer':''}" role="img" aria-label="Field layout">${s}</svg>`;if(click)el.firstChild.onclick=e=>{const g=e.target.closest('g');if(g)click(+g.dataset.r,+g.dataset.c)}}
+let bars=(id,rows,o={})=>{const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),h=30,L=o.left||150,R=64,m=o.max||Math.max(...rows.map(r=>r[1]).filter(Number.isFinite)),H=rows.length*h+6;el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||'Bar chart'}">`+rows.map(([n,v,c],i)=>{const b=Number.isFinite(v)?Math.max(0,Math.min(1,v/m))*(W-L-R):0,rx=o.ref!=null?o.ref/m*(W-L-R):-1,tx=rx>=b-1&&rx<b+44?rx+6:b+6;return`<text class="i" x="${L-8}" y="${i*h+20}" text-anchor="end">${n}</text><rect x="${L}" y="${i*h+7}" width="${b.toFixed(1)}" height="18" rx="3" fill="${c||'var(--s1)'}"><title>${n}: ${(o.f||fmt)(v)}</title></rect><text class="i" x="${L+tx}" y="${i*h+20}">${(o.f||fmt)(v)}</text>`}).join('')+(o.ref!=null?`<line x1="${L+o.ref/m*(W-L-R)}" x2="${L+o.ref/m*(W-L-R)}" y1="2" y2="${H-2}" stroke="var(--ink)" stroke-dasharray="3 3"/>`:'')+'</svg>'};
+const live=(ids,f)=>{ids.forEach(i=>$(i).oninput=f);window.addEventListener('resize',f);f()};
+const SPEED=`treatments,plots,direct_us,stored_inverse_us,swapcore_us,make_swap_ms,speedup;50,150,40.3,5.05,0.0297,0.008,1.36e+03;100,300,169,13.8,0.0297,0.0295,5.67e+03;200,600,991,50.6,0.0314,0.112,3.15e+04;500,1500,1.19e+04,393,0.0496,0.689,2.4e+05;1000,3000,8.28e+04,1.69e+03,0.0905,2.88,9.15e+05;2000,6000,6.02e+05,7.01e+03,0.116,16.1,5.21e+06`;
+class Engine{constructor(d,v,k){this.v=v;this.k=k;this.n=d.length;this.b=this.n/k;this.d=d;this.N=v+this.b;this.fresh()}
+fresh(){const{v,k,N,d,n}=this,C=zeros(v,v),B=zeros(v,N);for(let a=0;a<v;a++){B[a][a]=1;C[a][a]+=n/v}for(let i=0;i<n;i++)B[d[i]][v+Math.floor(i/k)]+=1/k;for(let i=0;i<n;i++)for(let a=0;a<v;a++)C[a][d[i]]-=B[a][v+Math.floor(i/k)];for(const r of C)for(let a=0;a<v;a++)r[a]+=1/v;const G=inv(C);this.value=G?trace(G)-1:Infinity;this.Q=new Float64Array(N*N);this.R=new Float64Array(N*N);if(!G)return;const GB=mul(G,B),q=mul(T(B),GB),h=mul(T(GB),GB);for(let i=0;i<N;i++)for(let j=0;j<N;j++){this.Q[i*N+j]=q[i][j];this.R[i*N+j]=h[i][j]}}
+form(S,i,j){const N=this.N,a=this.d[i],b=this.d[j],p=this.v+Math.floor(i/this.k),r=this.v+Math.floor(j/this.k),uu=S[a*N+a]+S[b*N+b]-2*S[a*N+b],x=S[b*N+p]-S[b*N+r]-S[a*N+p]+S[a*N+r];return[uu,-uu-x,uu+2*x+S[p*N+p]+S[r*N+r]-2*S[p*N+r]]}
+gain(i,j){const v=this.v;if(this.d[i]===this.d[j]||Math.floor(i/v)!==Math.floor(j/v)||Math.floor(i/this.k)===Math.floor(j/this.k))return-1;const[u,w,z]=this.form(this.Q,i,j),b=1+w,c=z-2+2/this.k,D=u*c-b*b;if(!(D<-1e-10))return-1;const[t,s,q]=this.form(this.R,i,j);this.s=[c/D,-b/D,u/D,t,s,q];return(c*t-2*b*s+u*q)/D}
+swap(i,j){const g=this.gain(i,j),[s0,s1,s2,t0,t1,t2]=this.s,{N,v,k,d,Q,R}=this,a=d[i],b=d[j],p=v+Math.floor(i/k),r=v+Math.floor(j/k),A0=new Float64Array(N),A1=A0.slice(),X0=A0.slice(),X1=A0.slice(),L0=A0.slice(),L1=A0.slice(),m00=s0*t0+s1*t1,m01=s0*t1+s1*t2,m10=s1*t0+s2*t1,m11=s1*t1+s2*t2;
+for(let t=0;t<N;t++){A0[t]=Q[b*N+t]-Q[a*N+t];A1[t]=-A0[t]-Q[p*N+t]+Q[r*N+t];const e0=R[b*N+t]-R[a*N+t],e1=-e0-R[p*N+t]+R[r*N+t];X0[t]=s0*A0[t]+s1*A1[t];X1[t]=s1*A0[t]+s2*A1[t];L0[t]=-(s0*e0+s1*e1)+.5*(m00*X0[t]+m01*X1[t]);L1[t]=-(s1*e0+s2*e1)+.5*(m10*X0[t]+m11*X1[t])}
+for(let x=0;x<N;x++)for(let t=0,o=x*N;t<N;t++,o++){Q[o]-=A0[x]*X0[t]+A1[x]*X1[t];R[o]+=A0[x]*L0[t]+A1[x]*L1[t]+L0[x]*A0[t]+L1[x]*A1[t]}
+for(const S of[Q,R]){const q=new Float64Array(N);for(let t=0;t<N;t++)q[t]=S[b*N+t]-S[a*N+t];const h=(q[b]-q[a])/2/k;q[p]+=h;q[r]-=h;for(let t=0;t<N;t++){S[p*N+t]+=q[t]/k;S[r*N+t]-=q[t]/k}for(let t=0;t<N;t++){S[t*N+p]+=q[t]/k;S[t*N+r]-=q[t]/k}}
+d[i]=b;d[j]=a;this.value-=g;return g}}
+function bound(v,r,k){const q=v-1,sum=v*r*(k-1)/k,m=sum/q,l=r*(k-1)/q,lo=Math.floor(l+1e-9),f=l-lo,sq=lo*lo+f*(2*lo+1),D=Math.max(0,v*(r*(k-1)/k)**2+v*q*sq/k/k-sum*m);if(q<2||D<1e-12)return q/m;return 1/(m+Math.sqrt((q-1)/q*D))+(q-1)/(m-Math.sqrt(D/q/(q-1)))}
+let E,bd,hist,run=0,evals,sec,seed=1,full;
+function start(){run++;const s=val('s'),k=val('k'),r=val('r'),v=s*k,u=rng(seed++);out('s',s);out('k',k);out('r',r);let t=0;do E=new Engine(range(r).flatMap(()=>shuffle(range(v),u)),v,k);while(!Number.isFinite(E.value)&&t++<50);bd=bound(v,r,k);hist=[[0,bd/E.value]];evals=0;sec=0;full=0;draw()}
+function search(){const me=++run,u=rng(seed++);let dry=0;const tick=()=>{if(me!==run)return;const t0=performance.now();let k=0;while(performance.now()-t0<8&&!full){let g=1e-10*E.value,bi=-1,bj;if(dry<4){for(let t=0;t<150;t++){const i=Math.floor(u()*E.n),j=Math.floor(i/E.v)*E.v+Math.floor(u()*E.v),x=E.gain(i,j);if(x>g){g=x;bi=i;bj=j}}k+=150}else{for(let i=0;i<E.n;i++)for(let j=i+1;j<(Math.floor(i/E.v)+1)*E.v;j++){const x=E.gain(i,j);k++;if(x>g){g=x;bi=i;bj=j}}}if(bi>=0){E.swap(bi,bj);dry=0;hist.push([evals+k,bd/E.value])}else if(dry>=4)full=1;else dry++}sec+=(performance.now()-t0)/1000;evals+=k;hist.push([evals,bd/E.value]);draw();if(!full)requestAnimationFrame(tick);else{E.fresh();draw()}};tick()}
+function draw(){const e=bd/E.value,m=Math.max(1000,evals);chart('eff',{x:[0,m],y:[Math.min(.98,Math.floor(hist[0][1]*50)/50||0),1.005],h:250,xl:'swaps judged',yl:'efficiency',xn:'swaps',ft:x=>fmt(x,4),fy:t=>fmt(t,2),fx:t=>t.toLocaleString('en-US',{notation:'compact'}),marks:[{y:1,label:'upper bound'}],series:[{name:'efficiency',color:'var(--s1)',pts:hist}]});
+stats('st',[[Number.isFinite(e)?fmt(100*e,2)+'%':'not connected','efficiency'],[evals.toLocaleString('en-US'),full?'swaps judged, no swap helps any more':'swaps judged'],[sec>.004?fmt(evals/sec/1e6,1)+' million':'–','swaps per second in this browser']]);
+const v=E.v,c=$('cv');c.width=c.height=v;const x=c.getContext('2d'),im=x.createImageData(v,v),M=new Uint8Array(v*v);for(let b=0;b<E.b;b++)for(let i=0;i<E.k;i++)for(let j=0;j<E.k;j++)if(i!==j)M[E.d[b*E.k+i]*v+E.d[b*E.k+j]]++;const css=getComputedStyle(document.documentElement),rgb=n=>{const h=css.getPropertyValue(n).trim();return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))},P=css.getPropertyValue('--cell').trim(),pal=[P.length===4?[1,2,3].map(i=>parseInt(P[i]+P[i],16)):rgb('--cell'),rgb('--s1'),rgb('--s2')];for(let i=0;i<v*v;i++){const q=pal[Math.min(2,M[i])];im.data.set([...q,255],4*i)}x.putImageData(im,0,0);key('mk',[['var(--cell)','never',1],['var(--s1)','once',1],['var(--s2)','twice or more',1]])}
+$('go').onclick=()=>{if(full)start();search()};$('new').onclick=start;['s','k','r'].forEach(i=>$(i).oninput=start);start();search();
+/* the numbers of results/speed.csv */
+const S=SPEED.split(';').slice(1).map(r=>r.split(',').map(Number)),lg=Math.log10;
+function cost(){const nm=t=>t<-3?'':t<0?1000*10**t+' ns':t<3?10**t+' µs':t<6?10**(t-3)+' ms':10**(t-6)+' s',s=(c,name,color)=>({name,color,dots:1,line:1,pts:S.map(q=>[lg(q[0]),lg(q[c])])});key('key2',[['var(--grey)','invert again'],['var(--s2)','stored inverse'],['var(--s1)','look-ups (this engine)']]);chart('cst',{x:[1.6,3.4],y:[-2,6],yt:[-2,-1,0,1,2,3,4,5,6],xt:S.map(q=>lg(q[0])),fx:t=>Math.round(10**t),fy:nm,ft:t=>{const x=10**t;return x<1?fmt(1000*x,0)+' ns':x<1000?fmt(x,1)+' µs':x<1e6?fmt(x/1000,1)+' ms':fmt(x/1e6,2)+' s'},xl:'treatments',yl:'time to judge one swap',xn:'treatments',h:300,series:[s(2,'invert again','var(--grey)'),s(3,'stored inverse','var(--s2)'),s(4,'look-ups','var(--s1)')]});const q=S.find(q=>q[0]===1000);if(q)stats('cs',[[fmt(1000*q[4],0)+' ns','one look-up, 1000 treatments'],[fmt(q[2]/1000,0)+' ms','inverting again'],[fmt(q[5],1)+' ms','making a swap: needed only when it helps']])}
+cost();window.addEventListener('resize',cost);
+</script>
+</body>
+</html>
