@@ -1,0 +1,3 @@
+useDynLib(swapcore, .registration = TRUE)
+importFrom(Rcpp, evalCpp)
+export(swap_design, design_value, design_layout, swap_gain, swap_plots, optimise_design, block_bound)

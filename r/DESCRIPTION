@@ -1,0 +1,10 @@
+Package: swapcore
+Title: Fast Swap Search for A-Optimal Experimental Designs
+Version: 0.1.0
+Authors@R: person("Lunganlung", "P. G.", role = c("aut", "cre"), email = "227372907+lunganlungpg@users.noreply.github.com")
+Description: Interface to a C++ engine that evaluates treatment swaps of block and
+    row-column designs in constant time with rank-two Woodbury updates.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Imports: Rcpp
+LinkingTo: Rcpp
