@@ -110,3 +110,19 @@ def test_forbidden_swaps_and_bad_input():
         S.KernelDesign([0, 1, 0, 1], np.eye(4))
     with pytest.raises(ValueError):
         S.BlockDesign([0, 0, 1], [0, 0, 1]).bound()
+
+
+def test_search_starts_from_a_disconnected_layout():
+    """Two separate halves: no single swap can be evaluated, so the search used to do nothing."""
+    start = [0, 1, 0, 1, 2, 3, 2, 3]
+    d = S.BlockDesign(start, np.arange(8) // 2, v=4)
+    assert d.value == np.inf
+    d.optimise()
+    assert d.value == pytest.approx(2.5)  # the best possible, see above
+    assert np.array_equal(np.bincount(d.layout), [2, 2, 2, 2])
+
+
+def test_a_hopeless_structure_is_reported():
+    d = S.BlockDesign([0, 1, 2, 3], [0, 0, 1, 1], v=4)  # 4 plots in 2 blocks, 4 treatments
+    with pytest.raises(RuntimeError, match="no layout"):
+        d.optimise()
