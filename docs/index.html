@@ -17,11 +17,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="C++ engine with Python and R bindings: one swap of an A-optimal design judged in constant time.">
 <style>
-:root{--bg:#fff;--panel:#f7f7f5;--ink:#191919;--muted:#5f5f5f;--line:#dcdcd8;--grid:#e7e7e7;--s1:#257de0;--s2:#e0601f;--s3:#009e7f;--grey:#9a9a9a;--cell:#ecebe6}
-@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#222;--ink:#efefef;--muted:#a8a8a8;--line:#3b3b3b;--grid:#303030;--s1:#4b9cf2;--s2:#e06a2c;--s3:#10a585;--grey:#7d7d7d;--cell:#333}}
+:root{--bg:#fff;--panel:#f7f7f5;--ink:#191919;--muted:#5f5f5f;--line:#dcdcd8;--grid:#e7e7e7;--s1:#257de0;--s2:#e0601f;--s3:#009e7f;--grey:#9a9a9a;--cell:#ecebe6;--link:#1b6bc9;--go:#1b6bc9;--warm:#b84b14;--good:#00775d;--bad:#b84b14;--amber:#8f5e0a;--red:#c93a32}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#222;--ink:#efefef;--muted:#a8a8a8;--line:#3b3b3b;--grid:#303030;--s1:#4b9cf2;--s2:#e06a2c;--s3:#10a585;--grey:#7d7d7d;--cell:#333;--link:#4b9cf2;--go:#2874cc;--warm:#c0521b;--good:#10a585;--bad:#e8763a;--amber:#d99a2b;--red:#f0716a}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,"Times New Roman",serif}
 main{max-width:960px;margin:0 auto;padding:32px 16px 64px}h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}h2{font-size:1.35rem;margin:2.2em 0 .3em;padding-top:.6em;border-top:1px solid var(--line)}
-p{max-width:46em;margin:.5em 0 1em}a{color:var(--s1)}nav{font:14px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 18px;margin:1em 0}
+p{max-width:46em;margin:.5em 0 1em}a{color:var(--link)}nav{font:14px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 18px;margin:1em 0}nav a{display:inline-block;padding:4px 0}
 .demo{font:14px/1.45 system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
 .c{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-bottom:10px}
 label{display:flex;flex-direction:column;gap:2px;color:var(--muted);flex:1 1 150px;max-width:230px}
@@ -67,7 +67,7 @@ const T=A=>A[0].map((_,j)=>A.map(r=>r[j]));
 const mul=(A,B)=>{const m=B[0].length;return A.map(r=>{const o=new Array(m).fill(0);r.forEach((a,k)=>{if(a)for(let j=0;j<m;j++)o[j]+=a*B[k][j]});return o})};
 function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...range(n).map(j=>+(i===j))]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=c;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c&&M[r][c]){const f=M[r][c];for(let j=c;j<2*n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r.slice(n))}
 const trace=A=>A.reduce((s,r,i)=>s+r[i],0);
-function ticks(a,b,n=5){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r*.999)*p,o=[];for(let t=Math.ceil(a/s-1e-9)*s;t<=b+s*1e-9;t+=s)o.push(+t.toPrecision(12));return o}
+function ticks(a,b,n=5){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r*.999)*p,o=[];for(let i=Math.ceil(a/s-1e-9);i*s<=b+s*1e-9;i++)o.push(+(i*s).toPrecision(12));return o}
 const short=t=>Math.abs(t)>=1e5?t.toLocaleString('en-US',{notation:'compact'}):(''+(+t.toPrecision(6))).replace('-','−');
 /* line and point chart: {x:[a,b], y:[a,b], xl, yl, h, series:[{name,color,pts,dash,dots,area}], marks:[{x|y,label}], fx, fy} */
 function chart(id,o){const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),H=o.h||270,L=58,R=16,TT=26,B=42,X=v=>L+(v-o.x[0])/(o.x[1]-o.x[0])*(W-L-R),Y=v=>H-B-(v-o.y[0])/(o.y[1]-o.y[0])*(H-B-TT),cl=v=>Math.max(o.y[0],Math.min(o.y[1],v));
@@ -92,6 +92,9 @@ s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="var(--cell)"/>${q.a?`<rect 
 el.innerHTML=`<svg viewBox="0 0 ${C*w} ${R*w}" style="max-width:${Math.min(max,C*w)}px${click?';cursor:pointer':''}" role="img" aria-label="Field layout">${s}</svg>`;if(click)el.firstChild.onclick=e=>{const g=e.target.closest('g');if(g)click(+g.dataset.r,+g.dataset.c)}}
 let bars=(id,rows,o={})=>{const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),h=30,L=o.left||150,R=64,m=o.max||Math.max(...rows.map(r=>r[1]).filter(Number.isFinite)),H=rows.length*h+6;el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||'Bar chart'}">`+rows.map(([n,v,c],i)=>{const b=Number.isFinite(v)?Math.max(0,Math.min(1,v/m))*(W-L-R):0,rx=o.ref!=null?o.ref/m*(W-L-R):-1,tx=rx>=b-1&&rx<b+44?rx+6:b+6;return`<text class="i" x="${L-8}" y="${i*h+20}" text-anchor="end">${n}</text><rect x="${L}" y="${i*h+7}" width="${b.toFixed(1)}" height="18" rx="3" fill="${c||'var(--s1)'}"><title>${n}: ${(o.f||fmt)(v)}</title></rect><text class="i" x="${L+tx}" y="${i*h+20}">${(o.f||fmt)(v)}</text>`}).join('')+(o.ref!=null?`<line x1="${L+o.ref/m*(W-L-R)}" x2="${L+o.ref/m*(W-L-R)}" y1="2" y2="${H-2}" stroke="var(--ink)" stroke-dasharray="3 3"/>`:'')+'</svg>'};
 const live=(ids,f)=>{ids.forEach(i=>$(i).oninput=f);window.addEventListener('resize',f);f()};
+/* areas that scroll can be reached and moved with the keyboard */
+const reach=()=>document.querySelectorAll('main [style*="overflow"],main .scroll,main pre').forEach(e=>{const need=e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1;if(need&&e.tabIndex<0){e.tabIndex=0;e.setAttribute('role','region');e.setAttribute('aria-label',(e.closest('section')?.querySelector('h2')?.textContent||document.title).replace(/^\d+\. /,'')+', scrolls')}else if(!need&&e.getAttribute('role')==='region'){e.removeAttribute('tabindex');e.removeAttribute('role');e.removeAttribute('aria-label')}});
+['load','resize','input','click'].forEach(e=>addEventListener(e,()=>setTimeout(reach,300)));
 const SPEED=`treatments,plots,direct_us,stored_inverse_us,swapcore_us,make_swap_ms,speedup;50,150,40.3,5.05,0.0297,0.008,1.36e+03;100,300,169,13.8,0.0297,0.0295,5.67e+03;200,600,991,50.6,0.0314,0.112,3.15e+04;500,1500,1.19e+04,393,0.0496,0.689,2.4e+05;1000,3000,8.28e+04,1.69e+03,0.0905,2.88,9.15e+05;2000,6000,6.02e+05,7.01e+03,0.116,16.1,5.21e+06`;
 class Engine{constructor(d,v,k){this.v=v;this.k=k;this.n=d.length;this.b=this.n/k;this.d=d;this.N=v+this.b;this.fresh()}
 fresh(){const{v,k,N,d,n}=this,C=zeros(v,v),B=zeros(v,N);for(let a=0;a<v;a++){B[a][a]=1;C[a][a]+=n/v}for(let i=0;i<n;i++)B[d[i]][v+Math.floor(i/k)]+=1/k;for(let i=0;i<n;i++)for(let a=0;a<v;a++)C[a][d[i]]-=B[a][v+Math.floor(i/k)];for(const r of C)for(let a=0;a<v;a++)r[a]+=1/v;const G=inv(C);this.value=G?trace(G)-1:Infinity;this.Q=new Float64Array(N*N);this.R=new Float64Array(N*N);if(!G)return;const GB=mul(G,B),q=mul(T(B),GB),h=mul(T(GB),GB);for(let i=0;i<N;i++)for(let j=0;j<N;j++){this.Q[i*N+j]=q[i][j];this.R[i*N+j]=h[i][j]}}
