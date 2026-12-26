@@ -77,6 +77,7 @@ class Engine {
     std::size_t at = s.v_;
     for (auto& f : s.factors_) {
       if (f.size() != s.n_) throw std::invalid_argument("factor has the wrong length");
+      if (*std::min_element(f.begin(), f.end()) < 0) throw std::invalid_argument("factor labels must be 0, 1, ...");
       const int levels = 1 + *std::max_element(f.begin(), f.end());
       s.offset_.push_back(at);
       s.size_.emplace_back(levels, 0.0);
@@ -229,8 +230,11 @@ class Engine {
 
   // Draw random swaps in batches, make the best one of each batch if it helps, and stop
   // when a full scan finds nothing (or the number of evaluations is used up).
+  // A layout in which some comparison cannot be estimated is shuffled first, because no
+  // single swap has a finite gain there.
   std::uint64_t optimise(std::uint64_t evaluations, std::uint64_t seed, std::size_t batch = 0) {
     std::mt19937_64 rng(seed);
+    if (!std::isfinite(value_)) connect(rng);
     if (batch == 0) batch = std::max<std::size_t>(200, N_);
     std::uint64_t used = 0;
     int dry = 0;
@@ -269,6 +273,20 @@ class Engine {
   }
 
  private:
+  // Shuffle the treatments inside their groups until every comparison can be estimated.
+  template <class Rng>
+  void connect(Rng& rng) {
+    for (int t = 0; t < 200; ++t) {
+      for (std::size_t i = n_; i-- > 1;) {
+        const std::size_t j = rng() % (i + 1);
+        if (group_[i] == group_[j]) std::swap(d_[i], d_[j]);
+      }
+      refresh();
+      if (std::isfinite(value_)) return;
+    }
+    throw std::runtime_error("no layout was found in which all comparisons can be estimated");
+  }
+
   struct Small {
     double a, b, c, det, T00, T01, T11, gain;
   };
